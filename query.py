@@ -1,11 +1,28 @@
 # Connect to the EIS Oracle database using credentials from the .env file.
 # Run a query against the CONFIG table to retrieve the configuration settings for the application.
 
+import logging
 import os
+import sys
+
 import oracledb
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def configure_logging(log_file=None):
+    if log_file:
+        handler = logging.FileHandler(log_file)
+    else:
+        handler = logging.StreamHandler()
+
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    root_logger = logging.getLogger()
+    root_logger.handlers = []
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.ERROR)
+    return root_logger
 
 
 def get_connection():
@@ -33,6 +50,14 @@ def run_query(query):
 
 
 if __name__ == "__main__":
-    rows = run_query("SELECT * FROM CONFIG")
+    log_file = sys.argv[1] if len(sys.argv) > 1 else None
+    configure_logging(log_file)
+
+    try:
+        rows = run_query("SELECT * FROM CONFIG")
+    except Exception as exc:
+        logging.error("Query failed: %s", exc)
+        raise
+
     for row in rows:
         print(row)
